@@ -317,15 +317,13 @@ public class Datamaps : BaseGenerator
 
             writer.AddBlock($"internal static void Invoke{rawId}Pre(ref {rawId}PreContext ctx)", () =>
             {
-                writer.AddBlock("lock (subscribersLock)", () =>
+                writer.AddLine($"var subs = GetSubscribers(DatamapHookListener.{rawId});");
+                writer.AddBlock("for (var i = 0; i < subs.Length; i++)", () =>
                 {
-                    writer.AddBlock("for (var i = 0; i < subscribers.Count; i++)", () =>
+                    writer.AddLine($"subs[i].Invoke{rawId}Pre(ref ctx);");
+                    writer.AddBlock("if (ctx.HookResult == HookResult.Stop || ctx.HookResult == HookResult.Handled)", () =>
                     {
-                        writer.AddLine($"subscribers[i].Invoke{rawId}Pre(ref ctx);");
-                        writer.AddBlock("if (ctx.HookResult == HookResult.Stop || ctx.HookResult == HookResult.Handled)", () =>
-                        {
-                            writer.AddLine("return;");
-                        });
+                        writer.AddLine("return;");
                     });
                 });
             });
@@ -333,22 +331,20 @@ public class Datamaps : BaseGenerator
 
             writer.AddBlock($"internal static void Invoke{rawId}Post(ref {rawId}PostContext ctx)", () =>
             {
-                writer.AddBlock("lock (subscribersLock)", () =>
+                writer.AddLine($"var subs = GetSubscribers(DatamapHookListener.{rawId});");
+                writer.AddBlock("for (var i = 0; i < subs.Length; i++)", () =>
                 {
-                    writer.AddBlock("for (var i = 0; i < subscribers.Count; i++)", () =>
+                    writer.AddLine($"subs[i].Invoke{rawId}Post(ref ctx);");
+                    writer.AddBlock("if (ctx.HookResult == HookResult.Stop || ctx.HookResult == HookResult.Handled)", () =>
                     {
-                        writer.AddLine($"subscribers[i].Invoke{rawId}Post(ref ctx);");
-                        writer.AddBlock("if (ctx.HookResult == HookResult.Stop || ctx.HookResult == HookResult.Handled)", () =>
-                        {
-                            writer.AddLine("return;");
-                        });
+                        writer.AddLine("return;");
                     });
                 });
             });
         });
         writer.AddLine();
 
-        writer.AddBlock($"internal sealed class {rawId}Hook : I{rawId}Hook", () =>
+        writer.AddBlock($"internal sealed class {rawId}Hook(GameHooksService owner) : I{rawId}Hook", () =>
         {
             writer.AddLine($"private event On{rawId}PreDelegate? _Pre;");
             writer.AddLine($"private event On{rawId}PostDelegate? _Post;");
@@ -360,7 +356,7 @@ public class Datamaps : BaseGenerator
                 {
                     writer.AddBlock("if (_Pre == null)", () =>
                     {
-                        writer.AddLine($"DatamapHooksPublisher.AddHookListener(DatamapHookListener.{rawId});");
+                        writer.AddLine($"DatamapHooksPublisher.AddHookListener(DatamapHookListener.{rawId}, owner);");
                     });
                     writer.AddLine("_Pre += value;");
                 });
@@ -369,7 +365,7 @@ public class Datamaps : BaseGenerator
                     writer.AddLine("_Pre -= value;");
                     writer.AddBlock("if (_Pre == null)", () =>
                     {
-                        writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId});");
+                        writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId}, owner);");
                     });
                 });
             });
@@ -381,7 +377,7 @@ public class Datamaps : BaseGenerator
                 {
                     writer.AddBlock("if (_Post == null)", () =>
                     {
-                        writer.AddLine($"DatamapHooksPublisher.AddHookListener(DatamapHookListener.{rawId});");
+                        writer.AddLine($"DatamapHooksPublisher.AddHookListener(DatamapHookListener.{rawId}, owner);");
                     });
                     writer.AddLine("_Post += value;");
                 });
@@ -390,7 +386,7 @@ public class Datamaps : BaseGenerator
                     writer.AddLine("_Post -= value;");
                     writer.AddBlock("if (_Post == null)", () =>
                     {
-                        writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId});");
+                        writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId}, owner);");
                     });
                 });
             });
@@ -408,11 +404,11 @@ public class Datamaps : BaseGenerator
             {
                 writer.AddBlock("if (_Pre != null)", () =>
                 {
-                    writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId});");
+                    writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId}, owner);");
                 });
                 writer.AddBlock("if (_Post != null)", () =>
                 {
-                    writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId});");
+                    writer.AddLine($"DatamapHooksPublisher.RemoveHookListener(DatamapHookListener.{rawId}, owner);");
                 });
             });
             writer.AddLine();
@@ -471,11 +467,11 @@ public class Datamaps : BaseGenerator
         writer.AddLine();
         writer.AddLine("namespace SwiftlyS2.Core.GameHooks;");
         writer.AddLine();
-        writer.AddBlock($"internal sealed class GameHookDatamap{className} : IGameHookDatamap{className}", () =>
+        writer.AddBlock($"internal sealed class GameHookDatamap{className}(GameHooksService owner) : IGameHookDatamap{className}", () =>
         {
             foreach (var f in functions)
             {
-                writer.AddLine($"internal readonly {f.RawId}Hook {f.RawId}Hook = new();");
+                writer.AddLine($"internal readonly {f.RawId}Hook {f.RawId}Hook = new(owner);");
             }
             writer.AddLine();
             foreach (var f in functions)
@@ -512,11 +508,11 @@ public class Datamaps : BaseGenerator
         writer.AddLine();
         writer.AddLine("namespace SwiftlyS2.Core.GameHooks;");
         writer.AddLine();
-        writer.AddBlock("internal sealed class GameHookDatamaps : IGameHookDatamaps", () =>
+        writer.AddBlock("internal sealed class GameHookDatamaps(GameHooksService owner) : IGameHookDatamaps", () =>
         {
             foreach (var className in classNames)
             {
-                writer.AddLine($"internal readonly GameHookDatamap{className} {className}Hook = new();");
+                writer.AddLine($"internal readonly GameHookDatamap{className} {className}Hook = new(owner);");
             }
             writer.AddLine();
             foreach (var className in classNames)
@@ -600,20 +596,19 @@ public class Datamaps : BaseGenerator
         writer.AddLine();
         writer.AddBlock("internal sealed partial class GameHooksService", () =>
         {
-            writer.AddLine("internal readonly GameHookDatamaps DatamapsHook = new();");
+            writer.AddLine("internal GameHookDatamaps DatamapsHook { get; private set; } = null!;");
             writer.AddLine("public IGameHookDatamaps Datamaps => DatamapsHook;");
             writer.AddLine();
 
-            writer.AddBlock("internal void SubscribeDatamapsHooks()", () =>
+            writer.AddBlock("internal void InitializeDatamapsHooks()", () =>
             {
-                writer.AddLine("DatamapHooksPublisher.Subscribe(this);");
+                writer.AddLine("DatamapsHook = new(this);");
             });
             writer.AddLine();
 
             writer.AddBlock("internal void DisposeDatamapsHooks()", () =>
             {
                 writer.AddLine("DatamapsHook.UnregisterAllListeners();");
-                writer.AddLine("DatamapHooksPublisher.Unsubscribe(this);");
             });
             writer.AddLine();
 
