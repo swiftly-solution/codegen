@@ -300,10 +300,6 @@ public class Datamaps : BaseGenerator
                 });
                 writer.AddBlock("catch (Exception e)", () =>
                 {
-                    writer.AddBlock("if (!GlobalExceptionHandler.Handle(ref e))", () =>
-                    {
-                        writer.AddLine("return;");
-                    });
                     writer.AddLine("AnsiConsole.WriteException(e);");
                 });
             });
@@ -630,10 +626,7 @@ public class Datamaps : BaseGenerator
                         });
                         writer.AddBlock("catch (Exception e)", () =>
                         {
-                            writer.AddBlock("if (GlobalExceptionHandler.Handle(ref e))", () =>
-                            {
-                                writer.AddLine($"logger.LogError(e, \"Error invoking GameHooks::Datamaps::{className}::{f.StrippedId}::Pre.\");");
-                            });
+                            writer.AddLine($"logger.LogError(e, \"Error invoking GameHooks::Datamaps::{className}::{f.StrippedId}::Pre.\");");
                         });
                     });
                     writer.AddLine();
@@ -651,10 +644,7 @@ public class Datamaps : BaseGenerator
                         });
                         writer.AddBlock("catch (Exception e)", () =>
                         {
-                            writer.AddBlock("if (GlobalExceptionHandler.Handle(ref e))", () =>
-                            {
-                                writer.AddLine($"logger.LogError(e, \"Error invoking GameHooks::Datamaps::{className}::{f.StrippedId}::Post.\");");
-                            });
+                            writer.AddLine($"logger.LogError(e, \"Error invoking GameHooks::Datamaps::{className}::{f.StrippedId}::Post.\");");
                         });
                     });
                     writer.AddLine();
