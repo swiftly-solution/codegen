@@ -280,7 +280,7 @@ public class SchemaGenerator : BaseGenerator
 
                     field.RefMethod = field.Kind == "ptr" ? "Deref" : "AsRef";
 
-                    writer.AddLine($"private static readonly LazySchema _{field.Name}Offset = new({field.Hash});");
+                    writer.AddLine($"internal static readonly LazySchema _{field.Name}Offset = new({field.Hash});");
                     writer.AddLine();
                     if (field.IsFixedCharString)
                     {
@@ -304,7 +304,7 @@ public class SchemaGenerator : BaseGenerator
                             field.ImplementationType = "SchemaUtlStringFixedArray";
                             field.InterfaceType = "ISchemaUtlStringFixedArray";
 
-                            WriteCachedWrapper(writer, field, $"0, {field.Hash}, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
+                            WriteCachedWrapper(writer, field, $"0, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
                         }
                         else
                         {
@@ -329,7 +329,7 @@ public class SchemaGenerator : BaseGenerator
                             field.ImplementationType = "SchemaStringFixedArray";
                             field.InterfaceType = "ISchemaStringFixedArray";
 
-                            WriteCachedWrapper(writer, field, $"0, {field.Hash}, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
+                            WriteCachedWrapper(writer, field, $"0, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
                         }
                         else
                         {
@@ -349,7 +349,7 @@ public class SchemaGenerator : BaseGenerator
                     }
                     else if (field.Kind == "fixed_array" && field.ImplementationType != "SchemaUntypedField")
                     {
-                        WriteCachedWrapper(writer, field, $"0, {field.Hash}, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
+                        WriteCachedWrapper(writer, field, $"0, {field.ElementCount}, {field.ElementSize}, {field.ElementAlignment}");
                     }
                     else if (field.IsValueType)
                     {
