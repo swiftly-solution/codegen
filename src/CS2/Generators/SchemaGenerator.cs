@@ -196,9 +196,8 @@ public class SchemaGenerator : BaseGenerator
         {
             writer.AddBlock("get", () =>
             {
-                writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
                 writer.AddLine($"var instance = _{field.Name}Instance ??= new {field.ImplementationType}({ctorArgs});");
-                writer.AddLine($"instance.DangerousSetHandle(_Handle + _{field.Name}Offset);");
+                writer.AddLine($"instance.DangerousSetHandle(_Handle + _{field.Name}Offset.Value);");
                 writer.AddLine("return instance;");
             });
         });
@@ -214,8 +213,7 @@ public class SchemaGenerator : BaseGenerator
         {
             writer.AddBlock("get", () =>
             {
-                writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                writer.AddLine($"var ptr = _Handle.Read<nint>(_{field.Name}Offset);");
+                writer.AddLine($"var ptr = _Handle.Read<nint>(_{field.Name}Offset.Value);");
                 writer.AddLine("if (!ptr.IsValidPtr()) return null;");
                 writer.AddLine($"var instance = _{field.Name}Instance ??= new {field.ImplementationType}(0);");
                 writer.AddLine("instance.DangerousSetHandle(ptr);");
@@ -244,6 +242,7 @@ public class SchemaGenerator : BaseGenerator
         writer.AddLine("using System;");
         writer.AddLine("using System.Threading;");
         writer.AddLine("using SwiftlyS2.Core.Schemas;");
+        writer.AddLine("using SwiftlyS2.Core.Misc;");
         writer.AddLine("using SwiftlyS2.Shared.Schemas;");
         writer.AddLine("using SwiftlyS2.Shared.Natives;");
         writer.AddLine("using SwiftlyS2.Core.Extensions;");
@@ -281,7 +280,7 @@ public class SchemaGenerator : BaseGenerator
 
                     field.RefMethod = field.Kind == "ptr" ? "Deref" : "AsRef";
 
-                    writer.AddLine($"private static nint _{field.Name}Offset = -1;");
+                    writer.AddLine($"private static readonly LazySchema _{field.Name}Offset = new({field.Hash});");
                     writer.AddLine();
                     if (field.IsFixedCharString)
                     {
@@ -289,14 +288,12 @@ public class SchemaGenerator : BaseGenerator
                         {
                             writer.AddBlock("get", () =>
                             {
-                                writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                writer.AddLine($"return Schema.GetString(_Handle + _{field.Name}Offset);");
+                                writer.AddLine($"return Schema.GetString(_Handle + _{field.Name}Offset.Value);");
                             });
 
                             writer.AddBlock("set", () =>
                             {
-                                writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                writer.AddLine($"Schema.SetFixedString(_Handle, _{field.Name}Offset, value, {field.ElementCount});");
+                                writer.AddLine($"Schema.SetFixedString(_Handle, _{field.Name}Offset.Value, value, {field.ElementCount});");
                             });
                         });
                     }
@@ -315,14 +312,12 @@ public class SchemaGenerator : BaseGenerator
                             {
                                 writer.AddBlock("get", () =>
                                 {
-                                    writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                    writer.AddLine($"return Schema.GetCUtlString(_Handle.Read<nint>(_{field.Name}Offset));");
+                                    writer.AddLine($"return Schema.GetCUtlString(_Handle.Read<nint>(_{field.Name}Offset.Value));");
                                 });
 
                                 writer.AddBlock("set", () =>
                                 {
-                                    writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                    writer.AddLine($"Schema.SetCUtlString(_Handle, _{field.Name}Offset, value);");
+                                    writer.AddLine($"Schema.SetCUtlString(_Handle, _{field.Name}Offset.Value, value);");
                                 });
                             });
                         }
@@ -342,14 +337,12 @@ public class SchemaGenerator : BaseGenerator
                             {
                                 writer.AddBlock("get", () =>
                                 {
-                                    writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                    writer.AddLine($"return Schema.GetString(_Handle.Read<nint>(_{field.Name}Offset));");
+                                    writer.AddLine($"return Schema.GetString(_Handle.Read<nint>(_{field.Name}Offset.Value));");
                                 });
 
                                 writer.AddBlock("set", () =>
                                 {
-                                    writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                    writer.AddLine($"Schema.SetString(_Handle, _{field.Name}Offset, value);");
+                                    writer.AddLine($"Schema.SetString(_Handle, _{field.Name}Offset.Value, value);");
                                 });
                             });
                         }
@@ -364,8 +357,7 @@ public class SchemaGenerator : BaseGenerator
                         {
                             writer.AddBlock("get", () =>
                             {
-                                writer.AddLine($"if (_{field.Name}Offset == -1) _{field.Name}Offset = Schema.GetOffset({field.Hash});");
-                                writer.AddLine($"return ref _Handle.{field.RefMethod}<{field.ImplementationType}>(_{field.Name}Offset);");
+                                writer.AddLine($"return ref _Handle.{field.RefMethod}<{field.ImplementationType}>(_{field.Name}Offset.Value);");
                             });
                         });
                     }
