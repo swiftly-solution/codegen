@@ -228,6 +228,7 @@ public class Datamaps : BaseGenerator
 
         writer.AddUsings(
             "Spectre.Console",
+            "SwiftlyS2.Core.EntitySystem",
             "SwiftlyS2.Core.Natives",
             "SwiftlyS2.Shared",
             "SwiftlyS2.Shared.GameHooks",
@@ -284,7 +285,7 @@ public class Datamaps : BaseGenerator
             {
                 writer.AddBlock("try", () =>
                 {
-                    writer.AddLine($"var schemaObject = Helper.AsSchema<{className}>(a1);");
+                    writer.AddLine($"var schemaObject = EntityManager.GetEntityByAddress(a1) as {className} ?? Helper.AsSchema<{className}>(a1);");
                     writer.AddLine();
                     writer.AddLine($"var preCtx = new {rawId}PreContext {{ SchemaObject = schemaObject }};");
                     writer.AddLine($"Invoke{rawId}Pre(ref preCtx);");
