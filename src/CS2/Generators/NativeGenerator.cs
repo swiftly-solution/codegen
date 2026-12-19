@@ -254,10 +254,7 @@ public class Natives : BaseGenerator
     {
         if (isMarkedSync)
         {
-            writer.AddBlock("if (!NativeBinding.IsMainThread)", () =>
-            {
-                writer.AddLine("throw new InvalidOperationException(\"This method can only be called from the main thread.\");");
-            });
+            writer.AddLine("NativeBinding.ThrowIfNonMainThread();");
         }
 
         var stringParams = nativeParams.Where(p => p.type == "string").Select(p => p.name).ToList();

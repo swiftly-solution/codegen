@@ -151,6 +151,8 @@ internal static class NativeBindingsGenerator
     public static string RenderSurface(IReadOnlyList<(string? Directive, NativeFunc? Func)> items)
     {
         var sb = new System.Text.StringBuilder();
+        sb.AppendLine("using System.Diagnostics.CodeAnalysis;");
+        sb.AppendLine("using System.Runtime.CompilerServices;");
         sb.AppendLine("using System.Runtime.InteropServices;");
         sb.AppendLine("using SwiftlyS2.Core.Natives;");
         sb.AppendLine();
@@ -158,6 +160,16 @@ internal static class NativeBindingsGenerator
         sb.AppendLine();
         sb.AppendLine("internal static unsafe partial class NativeMethods");
         sb.AppendLine("{");
+        sb.AppendLine("\t[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        sb.AppendLine("\tprivate static void ThrowIfMissing(nint function, string entry)");
+        sb.AppendLine("\t{");
+        sb.AppendLine("\t\tif (function == 0) ThrowMissing(entry);");
+        sb.AppendLine("\t}");
+        sb.AppendLine();
+        sb.AppendLine("\t[DoesNotReturn]");
+        sb.AppendLine("\t[MethodImpl(MethodImplOptions.NoInlining)]");
+        sb.AppendLine("\tprivate static void ThrowMissing(string entry) => throw new EntryPointNotFoundException($\"'{entry}' is not available.\");");
+        sb.AppendLine();
 
         foreach (var (directive, func) in items)
         {
@@ -231,13 +243,13 @@ internal static class NativeBindingsGenerator
 
     private static (string DelegateTypes, List<string> Wrapper) Build(NativeFunc f)
     {
-        var sig       = new List<string>();
-        var dTypes    = new List<string>();
-        var args      = new List<string>();
-        var prelude   = new List<string>();
-        var postlude  = new List<string>();
-        var cleanup   = new List<string>();
-        var fixeds    = new List<string>();
+        var sig = new List<string>();
+        var dTypes = new List<string>();
+        var args = new List<string>();
+        var prelude = new List<string>();
+        var postlude = new List<string>();
+        var cleanup = new List<string>();
+        var fixeds = new List<string>();
 
         foreach (var (rawType, name) in f.Params)
         {
@@ -348,7 +360,7 @@ internal static class NativeBindingsGenerator
         {
             $"\tinternal static {wrapperRet} {f.Name}({string.Join(", ", sig)})",
             "\t{",
-            $"\t\tif ((nint)_{f.Name} == 0) throw new EntryPointNotFoundException(\"'{f.Entry}' is not available.\");",
+            $"\t\tThrowIfMissing((nint)_{f.Name}, \"{f.Entry}\");",
         };
 
         foreach (var l in prelude)
