@@ -488,7 +488,7 @@ public class GameEvents : BaseGenerator
         if (!string.IsNullOrEmpty(fdef.Comment))
             writer.AddLine($"// {fdef.Comment}");
         writer.AddLine($"public IPlayer? {propNamePlayer}");
-        writer.AddLine($"{{ get => Accessor.GetPlayer(\"{fname}\"); }}");
+        writer.AddLine($"{{ get => Accessor.GetPlayer({Key(fname)}); }}");
 
         // Raw int property
         var propNameRaw = GetUniquePropName(baseProp, usedPropNames);
@@ -561,7 +561,7 @@ public class GameEvents : BaseGenerator
         if (!string.IsNullOrEmpty(fdef.Comment))
             writer.AddLine($"// {fdef.Comment}");
         writer.AddLine($"public CCSPlayerController {propNameCtrl}");
-        writer.AddLine($"{{ get => Accessor.GetPlayerController(\"{fname}\"); }}");
+        writer.AddLine($"{{ get => Accessor.GetPlayerController({Key(fname)}); }}");
 
         // Pawn
         var propNamePawn = GetUniquePropName($"{baseProp}Pawn", usedPropNames);
@@ -569,7 +569,7 @@ public class GameEvents : BaseGenerator
         if (!string.IsNullOrEmpty(fdef.Comment))
             writer.AddLine($"// {fdef.Comment}");
         writer.AddLine($"public CCSPlayerPawn {propNamePawn}");
-        writer.AddLine($"{{ get => Accessor.GetPlayerPawn(\"{fname}\"); }}");
+        writer.AddLine($"{{ get => Accessor.GetPlayerPawn({Key(fname)}); }}");
 
         // Player
         var propNamePlayer = GetUniquePropName($"{baseProp}Player", usedPropNames);
@@ -577,7 +577,7 @@ public class GameEvents : BaseGenerator
         if (!string.IsNullOrEmpty(fdef.Comment))
             writer.AddLine($"// {fdef.Comment}");
         writer.AddLine($"public IPlayer? {propNamePlayer}");
-        writer.AddLine($"{{ get => Accessor.GetPlayer(\"{fname}\"); }}");
+        writer.AddLine($"{{ get => Accessor.GetPlayer({Key(fname)}); }}");
 
         // Raw int
         var propNameRaw = GetUniquePropName(baseProp, usedPropNames);
@@ -585,24 +585,45 @@ public class GameEvents : BaseGenerator
         if (!string.IsNullOrEmpty(fdef.Comment))
             writer.AddLine($"// {fdef.Comment}");
         writer.AddLine($"public int {propNameRaw}");
-        writer.AddLine($"{{ get => Accessor.GetInt32(\"{fname}\"); set => Accessor.SetInt32(\"{fname}\", value); }}");
+        writer.AddLine($"{{ get => Accessor.GetInt32({Key(fname)}); set => Accessor.SetInt32({Key(fname)}, value); }}");
+    }
+
+    private static string Key(string fname)
+    {
+        const uint m = 0x5bd1e995;
+        var data = Encoding.UTF8.GetBytes(fname.ToLowerInvariant());
+        var h = 0x31415926u ^ (uint)data.Length;
+        int i = 0, len = data.Length;
+        for (; len >= 4; i += 4, len -= 4)
+        {
+            var k = BitConverter.ToUInt32(data, i) * m;
+            k ^= k >> 24;
+            h = (h * m) ^ (k * m);
+        }
+        if (len == 3) h ^= (uint)data[i + 2] << 16;
+        if (len >= 2) h ^= (uint)data[i + 1] << 8;
+        if (len >= 1) h = (h ^ data[i]) * m;
+        h ^= h >> 13;
+        h *= m;
+        h ^= h >> 15;
+        return $"0x{h:X8}u /* {fname} */";
     }
 
     private static (string getter, string? setter) BuildAccessors(string fname, string accessor, string? castKind)
     {
         return accessor switch
         {
-            "String" => ($"Accessor.GetString(\"{fname}\")", $"Accessor.SetString(\"{fname}\", value)"),
-            "Bool" => ($"Accessor.GetBool(\"{fname}\")", $"Accessor.SetBool(\"{fname}\", value)"),
-            "Int" when castKind == "byte" => ($"(byte)Accessor.GetInt32(\"{fname}\")", $"Accessor.SetInt32(\"{fname}\", value)"),
-            "Int" when castKind == "short" => ($"(short)Accessor.GetInt32(\"{fname}\")", $"Accessor.SetInt32(\"{fname}\", value)"),
-            "Int" when castKind != null => ($"({castKind})Accessor.GetInt32(\"{fname}\")", $"Accessor.SetInt32(\"{fname}\", (int)value)"),
-            "Int" => ($"Accessor.GetInt32(\"{fname}\")", $"Accessor.SetInt32(\"{fname}\", value)"),
-            "Uint64" => ($"Accessor.GetUInt64(\"{fname}\")", $"Accessor.SetUInt64(\"{fname}\", value)"),
-            "Float" => ($"Accessor.GetFloat(\"{fname}\")", $"Accessor.SetFloat(\"{fname}\", value)"),
-            "PlayerSlot" => ($"Accessor.GetPlayerSlot(\"{fname}\")", $"Accessor.SetPlayerSlot(\"{fname}\", value)"),
-            "PawnEntityIndex" => ($"Accessor.GetPawnEntityIndex(\"{fname}\")", null),
-            "Ptr" => ($"Accessor.GetPtr(\"{fname}\")", $"Accessor.SetPtr(\"{fname}\", value)"),
+            "String" => ($"Accessor.GetString({Key(fname)})", $"Accessor.SetString({Key(fname)}, value)"),
+            "Bool" => ($"Accessor.GetBool({Key(fname)})", $"Accessor.SetBool({Key(fname)}, value)"),
+            "Int" when castKind == "byte" => ($"(byte)Accessor.GetInt32({Key(fname)})", $"Accessor.SetInt32({Key(fname)}, value)"),
+            "Int" when castKind == "short" => ($"(short)Accessor.GetInt32({Key(fname)})", $"Accessor.SetInt32({Key(fname)}, value)"),
+            "Int" when castKind != null => ($"({castKind})Accessor.GetInt32({Key(fname)})", $"Accessor.SetInt32({Key(fname)}, (int)value)"),
+            "Int" => ($"Accessor.GetInt32({Key(fname)})", $"Accessor.SetInt32({Key(fname)}, value)"),
+            "Uint64" => ($"Accessor.GetUInt64({Key(fname)})", $"Accessor.SetUInt64({Key(fname)}, value)"),
+            "Float" => ($"Accessor.GetFloat({Key(fname)})", $"Accessor.SetFloat({Key(fname)}, value)"),
+            "PlayerSlot" => ($"Accessor.GetPlayerSlot({Key(fname)})", $"Accessor.SetPlayerSlot({Key(fname)}, value)"),
+            "PawnEntityIndex" => ($"Accessor.GetPawnEntityIndex({Key(fname)})", null),
+            "Ptr" => ($"Accessor.GetPtr({Key(fname)})", $"Accessor.SetPtr({Key(fname)}, value)"),
             _ => ("", null)
         };
     }
