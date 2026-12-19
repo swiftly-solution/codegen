@@ -442,11 +442,12 @@ public class Protobufs : BaseGenerator
 
         var csName = ToCamelCase(field.Name);
         var fieldName = field.Name;
+        var fieldNumber = field.Number;
 
         // Check if it's an enum
         if (_allEnumNames.Contains(fieldType))
         {
-            var content = $"public {fieldType} {csName}\n{{ get => ({fieldType})Accessor.GetInt32(\"{fieldName}\"); set => Accessor.SetInt32(\"{fieldName}\", (int)value); }}";
+            var content = $"public {fieldType} {csName}\n{{ get => ({fieldType})Accessor.GetInt32({fieldNumber} /* {fieldName} */); set => Accessor.SetInt32({fieldNumber} /* {fieldName} */, (int)value); }}";
             var interfaceContent = $"public {fieldType} {csName} {{ get; set; }}";
             return (content, interfaceContent);
         }
@@ -463,12 +464,12 @@ public class Protobufs : BaseGenerator
             {
                 var csTypeImpl = $"ProtobufRepeatedFieldValueType<{csType}>";
                 var csTypeInterface = $"IProtobufRepeatedFieldValueType<{csType}>";
-                var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, \"{fieldName}\"); }}";
+                var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, {fieldNumber} /* {fieldName} */); }}";
                 var interfaceContent = $"public {csTypeInterface} {csName} {{ get; }}";
                 return (content, interfaceContent);
             }
 
-            var fieldContent = $"public {csType} {csName}\n{{ get => Accessor.Get{accessorType}(\"{fieldName}\"); set => Accessor.Set{accessorType}(\"{fieldName}\", value); }}";
+            var fieldContent = $"public {csType} {csName}\n{{ get => Accessor.Get{accessorType}({fieldNumber} /* {fieldName} */); set => Accessor.Set{accessorType}({fieldNumber} /* {fieldName} */, value); }}";
             var fieldInterfaceContent = $"public {csType} {csName} {{ get; set; }}";
             return (fieldContent, fieldInterfaceContent);
         }
@@ -480,12 +481,12 @@ public class Protobufs : BaseGenerator
             {
                 var csTypeImpl = $"ProtobufRepeatedFieldValueType<{managedType}>";
                 var csTypeInterface = $"IProtobufRepeatedFieldValueType<{managedType}>";
-                var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, \"{fieldName}\"); }}";
+                var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, {fieldNumber} /* {fieldName} */); }}";
                 var interfaceContent = $"public {csTypeInterface} {csName} {{ get; }}";
                 return (content, interfaceContent);
             }
 
-            var fieldContent = $"public {managedType} {csName}\n{{ get => Accessor.Get{managedType}(\"{fieldName}\"); set => Accessor.Set{managedType}(\"{fieldName}\", value); }}";
+            var fieldContent = $"public {managedType} {csName}\n{{ get => Accessor.Get{managedType}({fieldNumber} /* {fieldName} */); set => Accessor.Set{managedType}({fieldNumber} /* {fieldName} */, value); }}";
             var fieldInterfaceContent = $"public {managedType} {csName} {{ get; set; }}";
             return (fieldContent, fieldInterfaceContent);
         }
@@ -495,12 +496,12 @@ public class Protobufs : BaseGenerator
         {
             var csTypeImpl = $"ProtobufRepeatedFieldSubMessageType<{fieldType}>";
             var csTypeInterface = $"IProtobufRepeatedFieldSubMessageType<{fieldType}>";
-            var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, \"{fieldName}\"); }}";
+            var content = $"public {csTypeInterface} {csName}\n{{ get => new {csTypeImpl}(Accessor, {fieldNumber} /* {fieldName} */); }}";
             var interfaceContent = $"public {csTypeInterface} {csName} {{ get; }}";
             return (content, interfaceContent);
         }
 
-        var nestedContent = $"public {fieldType} {csName}\n{{ get => new {fieldType}Impl(NativeNetMessages.GetNestedMessage(Address, \"{fieldName}\"), false); }}";
+        var nestedContent = $"public {fieldType} {csName}\n{{ get => new {fieldType}Impl(NativeNetMessages.GetNestedMessage(Address, {fieldNumber} /* {fieldName} */), false); }}";
         var nestedInterfaceContent = $"public {fieldType} {csName} {{ get; }}";
         return (nestedContent, nestedInterfaceContent);
     }
