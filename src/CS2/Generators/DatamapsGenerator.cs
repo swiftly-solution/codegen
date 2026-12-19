@@ -269,7 +269,7 @@ public class Datamaps : BaseGenerator
 
             writer.AddBlock($"internal static Guid Hook{rawId}()", () =>
             {
-                writer.AddLine($"{rawId}HookGuid = {rawId}GetUnmanagedFunction().AddHook(next => (a1) => {rawId}Pipeline(a1, () => next()(a1)));");
+                writer.AddLine($"{rawId}HookGuid = {rawId}GetUnmanagedFunction().AddHook(next => (a1) => {rawId}Pipeline(a1, next));");
                 writer.AddLine($"return {rawId}HookGuid;");
             });
             writer.AddLine();
@@ -281,7 +281,7 @@ public class Datamaps : BaseGenerator
             });
             writer.AddLine();
 
-            writer.AddBlock($"private static void {rawId}Pipeline(nint a1, Action callOriginal)", () =>
+            writer.AddBlock($"private static void {rawId}Pipeline(nint a1, Func<{rawId}Delegate> next)", () =>
             {
                 writer.AddBlock("try", () =>
                 {
@@ -294,7 +294,7 @@ public class Datamaps : BaseGenerator
                         writer.AddLine("return;");
                     });
                     writer.AddLine();
-                    writer.AddLine("callOriginal();");
+                    writer.AddLine("next()(a1);");
                     writer.AddLine();
                     writer.AddLine($"var postCtx = new {rawId}PostContext {{ SchemaObject = schemaObject }};");
                     writer.AddLine($"Invoke{rawId}Post(ref postCtx);");
