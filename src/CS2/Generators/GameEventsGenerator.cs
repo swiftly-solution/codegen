@@ -485,10 +485,13 @@ public class GameEvents : BaseGenerator
         // Player property
         var propNamePlayer = GetUniquePropName($"{baseProp}Player", usedPropNames);
         writer.AddLine();
+        writer.AddLine("/// <summary>");
         if (!string.IsNullOrEmpty(fdef.Comment))
-            writer.AddLine($"// {fdef.Comment}");
-        writer.AddLine($"public IPlayer? {propNamePlayer}");
-        writer.AddLine($"{{ get => Accessor.GetPlayer({Key(fname)}); }}");
+            writer.AddLine($"/// {fdef.Comment}");
+        writer.AddLine("/// <br/>");
+        writer.AddLine($"/// type: {ftype}");
+        writer.AddLine("/// </summary>");
+        writer.AddLine($"IPlayer? {propNamePlayer} {{ get; }}");
 
         // Raw int property
         var propNameRaw = GetUniquePropName(baseProp, usedPropNames);
